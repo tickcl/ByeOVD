@@ -7,7 +7,7 @@
 #include <fstream>
 #include <string>
 
-#include "trust_result.hpp"
+#include "internal.hpp"
 
 using byeovd::SignatureSource;
 using byeovd::SignatureStatus;
@@ -31,7 +31,7 @@ std::filesystem::path own_executable() {
     return path.data();
 }
 
-}  // namespace
+}
 
 TEST_CASE("an embedded signature is trusted") {
     const auto check = verify_signature(system_file(L"ntoskrnl.exe"));

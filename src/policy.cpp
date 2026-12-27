@@ -1,4 +1,4 @@
-#include "policy.hpp"
+#include "internal.hpp"
 
 #include <cstdio>
 #include <string>
@@ -31,7 +31,6 @@ std::string reason(const CheckError* error) {
     return " (error " + std::to_string(error->win32_code) + ")";
 }
 
-// Everything that keeps a driver from being without findings.
 std::string describe(const DriverReport& driver) {
     std::string text;
     if (!driver.file.known()) {
@@ -99,7 +98,7 @@ void log_report(const Report& report, const ScanOptions& options) {
     write_line(options, std::string{"scan result: "} + name_of(report.verdict));
 }
 
-}  // namespace
+}
 
 Verdict judge_driver(const DriverReport& driver) noexcept {
     if (is_detection(driver)) {
@@ -110,7 +109,6 @@ Verdict judge_driver(const DriverReport& driver) noexcept {
 
 Verdict judge_report(
     const Checked<std::vector<DriverReport>>& drivers) noexcept {
-    // No list, or an empty one, means nothing was checked.
     if (!drivers.known() || drivers.value()->empty()) {
         return Verdict::inconclusive;
     }
@@ -128,7 +126,6 @@ Verdict judge_report(
 
 void apply_policy(const Report& report, const ScanOptions& options,
                   const std::function<void()>& terminate) noexcept {
-    // Host code must not be able to throw its way past termination.
     try {
         log_report(report, options);
     } catch (...) {
@@ -152,4 +149,4 @@ void apply_policy(const Report& report, const ScanOptions& options,
     }
 }
 
-}  // namespace byeovd::detail
+}

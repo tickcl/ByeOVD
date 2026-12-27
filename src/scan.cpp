@@ -4,9 +4,7 @@
 #include <byeovd/byeovd.hpp>
 #include <new>
 
-#include "checks.hpp"
-#include "file_handle.hpp"
-#include "policy.hpp"
+#include "internal.hpp"
 
 namespace byeovd {
 namespace {
@@ -57,7 +55,6 @@ Checked<std::vector<DriverReport>> check_drivers(const ScanOptions& options) {
 
 [[noreturn]] void terminate_host() noexcept {
     TerminateProcess(GetCurrentProcess(), kTerminationExitCode);
-    // Reached only if termination was refused.
     __fastfail(FAST_FAIL_FATAL_APP_EXIT);
 }
 
@@ -72,7 +69,7 @@ Checked<std::vector<DriverReport>> collect(
     }
 }
 
-}  // namespace
+}
 
 Report scan(const ScanOptions& options) noexcept {
     auto drivers = collect(options);
@@ -82,4 +79,4 @@ Report scan(const ScanOptions& options) noexcept {
     return report;
 }
 
-}  // namespace byeovd
+}

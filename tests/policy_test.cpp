@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "policy.hpp"
+#include "internal.hpp"
 
 using byeovd::Action;
 using byeovd::CheckError;
@@ -76,7 +76,7 @@ Run run(Verdict verdict, Action action, bool on_inconclusive = false) {
     return result;
 }
 
-}  // namespace
+}
 
 TEST_CASE("a driver with every check passed has no findings") {
     CHECK(judge_driver(healthy()) == Verdict::no_findings);
@@ -171,7 +171,6 @@ TEST_CASE("a throwing host callback does not stop termination") {
     CHECK(terminated == 1);
 }
 
-// Run only as a child of the next test, because it ends the process.
 TEST_CASE("terminate child", "[.terminate-child]") {
     std::array<wchar_t, MAX_PATH> directory{};
     GetSystemDirectoryW(directory.data(), MAX_PATH);

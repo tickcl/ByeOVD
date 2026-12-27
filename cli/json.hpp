@@ -1,4 +1,3 @@
-// The little JSON writing the demo needs.
 #pragma once
 
 #include <string>
@@ -6,7 +5,6 @@
 
 namespace byeovd::cli {
 
-// A quoted JSON string from UTF-8 text.
 inline std::string json_string(std::string_view text) {
     constexpr std::string_view kDigits = "0123456789abcdef";
     std::string out = "\"";
@@ -27,4 +25,4 @@ inline std::string json_string(std::string_view text) {
     return out;
 }
 
-}  // namespace byeovd::cli
+}

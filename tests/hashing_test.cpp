@@ -43,7 +43,6 @@ Bytes read_all(const std::filesystem::path& path) {
     return {std::istreambuf_iterator<char>(in), {}};
 }
 
-// Our own harmless PE file: this test executable.
 Bytes own_image() {
     std::array<wchar_t, 1024> path{};
     GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
@@ -56,9 +55,6 @@ std::size_t checksum_offset(const Bytes& image) {
     return dos.e_lfanew + offsetof(IMAGE_NT_HEADERS64, OptionalHeader.CheckSum);
 }
 
-// Independent Authenticode digest for an unsigned image without gaps between
-// sections: the whole file except the checksum and the certificate table
-// directory entry.
 byeovd::Sha256Digest reference_authentihash(const Bytes& image) {
     IMAGE_DOS_HEADER dos;
     std::memcpy(&dos, image.data(), sizeof(dos));
@@ -75,7 +71,6 @@ byeovd::Sha256Digest reference_authentihash(const Bytes& image) {
                   image.begin() + security + sizeof(IMAGE_DATA_DIRECTORY),
                   image.end());
 
-    // Windows pads an unsigned image with zeros to a multiple of eight bytes.
     hashed.resize(hashed.size() + (8 - image.size() % 8) % 8, 0);
 
     byeovd::Sha256Digest digest{};
@@ -85,7 +80,7 @@ byeovd::Sha256Digest reference_authentihash(const Bytes& image) {
     return digest;
 }
 
-}  // namespace
+}
 
 TEST_CASE("file SHA256 matches the published test vector") {
     const TempFile file("abc", {'a', 'b', 'c'});

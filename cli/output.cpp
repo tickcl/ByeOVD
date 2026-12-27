@@ -116,7 +116,7 @@ void print_driver(std::ostream& out, const DriverReport& driver) {
     out << "\"verdict\":" << json_string(name_of(driver.verdict)) << '}';
 }
 
-}  // namespace
+}
 
 void print_text(std::ostream& out, const Report& report, bool all) {
     const SystemState& state = report.system_state;
@@ -195,4 +195,4 @@ void print_file(std::ostream& out, const std::filesystem::path& file,
                  verify_signature(file, options.signature));
 }
 
-}  // namespace byeovd::cli
+}

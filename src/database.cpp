@@ -1,4 +1,4 @@
-#include "database.hpp"
+#include "internal.hpp"
 
 #include <windows.h>
 
@@ -70,12 +70,11 @@ std::optional<DatabaseMatch> find(
                          record.category, record.verified, kind};
 }
 
-}  // namespace
+}
 
 Checked<std::optional<DatabaseMatch>> match_hashes(
     const Database& database, const FileHashes& hashes,
     std::span<const KnownHash> additional) {
-    // A mistyped entry would otherwise never match and look like "not listed".
     if (!std::ranges::all_of(additional, is_well_formed)) {
         return CheckError{Stage::database, ERROR_INVALID_PARAMETER};
     }
@@ -98,7 +97,6 @@ Checked<std::optional<DatabaseMatch>> match_hashes(
         return match;
     }
 
-    // "Not listed" is only true if every hash could be looked up.
     for (const CheckError* error :
          {hashes.sha256.error(), hashes.authentihash_sha256.error(),
           hashes.authentihash_sha1.error(), hashes.sha1.error()}) {
@@ -109,7 +107,7 @@ Checked<std::optional<DatabaseMatch>> match_hashes(
     return std::optional<DatabaseMatch>{};
 }
 
-}  // namespace detail
+}
 
 Checked<std::optional<DatabaseMatch>> match_database(
     const FileHashes& hashes, std::span<const KnownHash> additional) noexcept {
@@ -123,4 +121,4 @@ Checked<std::optional<DatabaseMatch>> match_database(
     }
 }
 
-}  // namespace byeovd
+}

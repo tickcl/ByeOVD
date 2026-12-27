@@ -1,4 +1,4 @@
-#include "path_resolver.hpp"
+#include "internal.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <string_view>
@@ -26,7 +26,7 @@ bool rejected(std::wstring_view reported) {
            result.error()->stage == byeovd::Stage::path_resolution;
 }
 
-}  // namespace
+}
 
 TEST_CASE("SystemRoot prefix maps to the Windows directory") {
     CHECK(resolved(LR"(\SystemRoot\System32\drivers\a.sys)") ==

@@ -1,4 +1,4 @@
-#include "path_resolver.hpp"
+#include "internal.hpp"
 
 #include <windows.h>
 
@@ -29,7 +29,6 @@ std::optional<std::wstring> join(std::wstring_view base,
 std::optional<std::wstring> from_device_path(std::wstring_view path,
                                              const SystemPaths& system) {
     for (const VolumeMapping& volume : system.volumes) {
-        // Require the separator so Volume1 does not match Volume10.
         const std::wstring prefix = volume.device + L'\\';
         if (starts_with_no_case(path, prefix)) {
             return join(volume.drive, path.substr(prefix.size()));
@@ -64,7 +63,6 @@ std::optional<std::wstring> to_win32_path(std::wstring_view path,
     if (starts_with_no_case(path, kSystem32)) {
         return join(system.windows_directory, path);
     }
-    // Rooted on the system drive. A second backslash would be a UNC path.
     if (path.size() > 1 && path[0] == L'\\' && path[1] != L'\\' &&
         system.windows_directory.size() > 1) {
         return system.windows_directory.substr(0, 2) + std::wstring{path};
@@ -72,7 +70,7 @@ std::optional<std::wstring> to_win32_path(std::wstring_view path,
     return std::nullopt;
 }
 
-}  // namespace
+}
 
 Checked<std::filesystem::path> resolve_kernel_path(std::wstring_view reported,
                                                    const SystemPaths& system) {
@@ -83,4 +81,4 @@ Checked<std::filesystem::path> resolve_kernel_path(std::wstring_view reported,
     return std::filesystem::path{std::move(*path)};
 }
 
-}  // namespace byeovd::detail
+}

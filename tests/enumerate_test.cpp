@@ -1,4 +1,3 @@
-// Runs against the real machine. Needs no elevation.
 #include <algorithm>
 #include <byeovd/byeovd.hpp>
 #include <catch2/catch_test_macros.hpp>

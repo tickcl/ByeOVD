@@ -2,7 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 
-#include "state_rules.hpp"
+#include "internal.hpp"
 
 using byeovd::BlocklistState;
 using byeovd::Checked;
@@ -14,7 +14,7 @@ namespace {
 
 const Checked<std::uint32_t> kNoValue{CheckError{Stage::system_state, 2}};
 
-}  // namespace
+}
 
 TEST_CASE("code integrity flags are read separately") {
     const auto state = interpret_system_state(0x01u, kNoValue);

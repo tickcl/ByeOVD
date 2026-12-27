@@ -2,8 +2,7 @@
 
 #include <byeovd/byeovd.hpp>
 
-#include "nt_query.hpp"
-#include "state_rules.hpp"
+#include "internal.hpp"
 
 namespace byeovd {
 namespace detail {
@@ -20,7 +19,6 @@ Checked<BlocklistState> blocklist_state(
         return BlocklistState::enforced_by_hvci;
     }
     if (!value.known()) {
-        // No value does not say which default applies, so do not guess.
         return *value.error();
     }
     switch (*value.value()) {
@@ -33,7 +31,7 @@ Checked<BlocklistState> blocklist_state(
     }
 }
 
-}  // namespace
+}
 
 SystemState interpret_system_state(
     const Checked<std::uint32_t>& options,
@@ -50,7 +48,7 @@ SystemState interpret_system_state(
             blocklist_state(hvci, blocklist_value)};
 }
 
-}  // namespace detail
+}
 
 namespace {
 
@@ -87,11 +85,11 @@ Checked<std::uint32_t> blocklist_registry_value() noexcept {
     return static_cast<std::uint32_t>(value);
 }
 
-}  // namespace
+}
 
 SystemState query_system_state() noexcept {
     return detail::interpret_system_state(code_integrity_options(),
                                           blocklist_registry_value());
 }
 
-}  // namespace byeovd
+}

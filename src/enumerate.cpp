@@ -5,9 +5,7 @@
 #include <byeovd/byeovd.hpp>
 #include <new>
 
-#include "module_list.hpp"
-#include "nt_query.hpp"
-#include "path_resolver.hpp"
+#include "internal.hpp"
 
 namespace byeovd {
 namespace {
@@ -15,7 +13,6 @@ namespace {
 constexpr int kSystemModuleInformation = 11;
 constexpr NTSTATUS kInfoLengthMismatch = static_cast<NTSTATUS>(0xC0000004L);
 constexpr int kMaxQueryAttempts = 5;
-// Room for drivers loaded between the size query and the read.
 constexpr ULONG kBufferSlack = 16 * 1024;
 
 CheckError enumeration_error(DWORD code) {
@@ -48,7 +45,6 @@ std::vector<detail::VolumeMapping> volume_mappings() {
         }
         const std::wstring drive{static_cast<wchar_t>(L'A' + i), L':'};
         std::array<wchar_t, MAX_PATH> target{};
-        // A drive that cannot be queried only leaves its paths unresolved.
         if (QueryDosDeviceW(drive.c_str(), target.data(),
                             static_cast<DWORD>(target.size())) != 0) {
             mappings.push_back({target.data(), drive});
@@ -67,9 +63,6 @@ Checked<detail::SystemPaths> system_paths() {
     return detail::SystemPaths{{windows.data(), length}, volume_mappings()};
 }
 
-// The kernel reports paths in the system ANSI code page. Characters that do not
-// survive the conversion give a path that does not exist, which is reported as
-// unknown.
 std::wstring widen(const std::string& text) {
     if (text.empty()) {
         return {};
@@ -101,7 +94,7 @@ Checked<std::filesystem::path> locate_file(
     return path;
 }
 
-}  // namespace
+}
 
 Checked<std::vector<LoadedDriver>> enumerate_drivers() noexcept {
     try {
@@ -130,4 +123,4 @@ Checked<std::vector<LoadedDriver>> enumerate_drivers() noexcept {
     }
 }
 
-}  // namespace byeovd
+}

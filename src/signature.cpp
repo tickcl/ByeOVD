@@ -10,9 +10,7 @@
 #include <new>
 #include <string>
 
-#include "checks.hpp"
-#include "file_handle.hpp"
-#include "trust_result.hpp"
+#include "internal.hpp"
 
 namespace byeovd {
 namespace detail {
@@ -34,7 +32,6 @@ TrustOutcome classify_trust(LONG result, DWORD last_error) noexcept {
         case CERT_E_WRONG_USAGE:
             return TrustOutcome::untrusted;
         case TRUST_E_NOSIGNATURE:
-            // The same result also covers a signature that could not be read.
             switch (static_cast<LONG>(last_error)) {
                 case TRUST_E_NOSIGNATURE:
                 case TRUST_E_SUBJECT_FORM_UNKNOWN:
@@ -69,7 +66,7 @@ Checked<bool> classify_revocation(LONG result,
     return false;
 }
 
-}  // namespace detail
+}
 
 namespace {
 
@@ -86,7 +83,6 @@ SignatureCheck unknown(DWORD code) {
 struct TrustResult {
     LONG result;
     DWORD last_error;
-    // Empty when the provider built no chain.
     std::optional<DWORD> chain_status;
 };
 
@@ -126,7 +122,6 @@ TrustResult run_trust(WINTRUST_DATA data, bool check_revocation, bool online) {
     return {result, last_error, chain_status};
 }
 
-// Turns a signature (embedded or catalog) into the public result.
 SignatureCheck evaluate(const WINTRUST_DATA& data, SignatureSource source,
                         const TrustResult& trust,
                         const SignatureOptions& options) {
@@ -170,7 +165,6 @@ struct CatalogContext {
     }
 };
 
-// Empty when no catalog with this algorithm lists the file.
 std::optional<SignatureCheck> verify_in_catalog(
     const std::filesystem::path& file, HANDLE handle, const wchar_t* algorithm,
     const SignatureOptions& options) {
@@ -189,7 +183,6 @@ std::optional<SignatureCheck> verify_in_catalog(
     context.catalog = CryptCATAdminEnumCatalogFromHash(
         context.admin, hash.data(), hash_size, 0, nullptr);
     if (context.catalog == nullptr) {
-        // Anything else, such as a stopped catalog service, is not "unsigned".
         const DWORD error = GetLastError();
         if (error == ERROR_NOT_FOUND) {
             return std::nullopt;
@@ -249,7 +242,7 @@ SignatureCheck check_handle(const std::filesystem::path& file, HANDLE handle,
             signature_error(ERROR_NOT_SUPPORTED)};
 }
 
-}  // namespace
+}
 
 namespace detail {
 
@@ -262,7 +255,7 @@ SignatureCheck verify_open_file(const std::filesystem::path& path, HANDLE file,
     return check_handle(path, file, options);
 }
 
-}  // namespace detail
+}
 
 SignatureCheck verify_signature(const std::filesystem::path& file,
                                 SignatureOptions options) noexcept {
@@ -279,4 +272,4 @@ SignatureCheck verify_signature(const std::filesystem::path& file,
     }
 }
 
-}  // namespace byeovd
+}

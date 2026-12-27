@@ -1,4 +1,4 @@
-#include "module_list.hpp"
+#include "internal.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstring>
@@ -27,7 +27,7 @@ std::vector<std::byte> make_buffer(std::uint32_t declared_count,
     return buffer;
 }
 
-}  // namespace
+}
 
 TEST_CASE("module list returns every reported path") {
     const auto result = parse_module_list(make_buffer(

@@ -1,4 +1,4 @@
-#include "module_list.hpp"
+#include "internal.hpp"
 
 #include <windows.h>
 
@@ -16,11 +16,10 @@ std::string read_path(const ModuleEntry& entry) {
     const char* begin = entry.full_path_name;
     const char* end = begin + sizeof(entry.full_path_name);
     const char* terminator = std::find(begin, end, '\0');
-    // No terminator means the path was cut. A cut path may name another file.
     return terminator == end ? std::string{} : std::string{begin, terminator};
 }
 
-}  // namespace
+}
 
 Checked<std::vector<std::string>> parse_module_list(
     std::span<const std::byte> buffer) {
@@ -32,7 +31,6 @@ Checked<std::vector<std::string>> parse_module_list(
 
     const std::size_t capacity =
         (buffer.size() - kModuleListHeaderSize) / sizeof(ModuleEntry);
-    // A running system always has modules, so zero is a failure too.
     if (count == 0 || count > capacity) {
         return bad_list(ERROR_INVALID_DATA);
     }
@@ -50,4 +48,4 @@ Checked<std::vector<std::string>> parse_module_list(
     return paths;
 }
 
-}  // namespace byeovd::detail
+}

@@ -34,7 +34,6 @@ struct Arguments {
 
 std::optional<Arguments> parse(int argc, wchar_t* argv[]) {
     Arguments arguments;
-    // The CLI prints the whole report itself.
     arguments.options.log = [](std::string_view) {};
     for (int i = 1; i < argc; ++i) {
         const std::wstring_view argument = argv[i];
@@ -69,7 +68,7 @@ std::optional<Arguments> parse(int argc, wchar_t* argv[]) {
     return arguments;
 }
 
-}  // namespace
+}
 
 int wmain(int argc, wchar_t* argv[]) {
     SetConsoleOutputCP(CP_UTF8);
@@ -87,7 +86,6 @@ int wmain(int argc, wchar_t* argv[]) {
     }
 
     if (arguments->options.action == byeovd::Action::terminate) {
-        // Termination skips everything after scan, so report from the callback.
         arguments->options.on_result = [](const byeovd::Report& report) {
             byeovd::cli::print_text(std::cout, report, false);
             std::cout.flush();

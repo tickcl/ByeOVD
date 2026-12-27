@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "database.hpp"
+#include "internal.hpp"
 
 using byeovd::CheckError;
 using byeovd::DriverCategory;
@@ -45,12 +45,11 @@ constexpr std::array<HashEntry<20>, 1> kAuth1{{{digest20(0x40), 0}}};
 constexpr std::array<HashEntry<20>, 1> kSha1{{{digest20(0x50), 1}}};
 const Database kDatabase{kRecords, kFile, kAuth256, kAuth1, kSha1};
 
-// Hashes that are in no table.
 FileHashes unlisted() {
     return {digest32(1), digest32(2), digest20(3), digest20(4)};
 }
 
-}  // namespace
+}
 
 TEST_CASE("each kind of hash finds its record") {
     const auto find = [](const FileHashes& hashes) {

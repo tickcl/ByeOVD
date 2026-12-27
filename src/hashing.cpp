@@ -9,8 +9,7 @@
 #include <new>
 #include <vector>
 
-#include "checks.hpp"
-#include "file_handle.hpp"
+#include "internal.hpp"
 
 namespace byeovd {
 namespace {
@@ -40,14 +39,11 @@ bool rewind(HANDLE file) {
     return SetFilePointerEx(file, {}, nullptr, FILE_BEGIN) != FALSE;
 }
 
-// Reads exactly `size` bytes. A short read means the data is not there.
 bool read_exact(HANDLE file, void* out, DWORD size) {
     DWORD read = 0;
     return ReadFile(file, out, size, &read, nullptr) && read == size;
 }
 
-// CryptCATAdminCalcHashFromFileHandle2 hashes a non-PE file as plain bytes,
-// which must not be reported as an Authenticode hash.
 bool is_pe_image(HANDLE file) {
     IMAGE_DOS_HEADER dos{};
     DWORD signature = 0;
@@ -126,7 +122,7 @@ FileHashes all_unknown(DWORD code) {
     return detail::unknown_hashes(hashing_error(code));
 }
 
-}  // namespace
+}
 
 namespace detail {
 
@@ -141,7 +137,7 @@ FileHashes hash_open_file(HANDLE file) {
             flat_hash<Sha1Digest>(file, BCRYPT_SHA1_ALG_HANDLE)};
 }
 
-}  // namespace detail
+}
 
 FileHashes hash_file(const std::filesystem::path& file) noexcept {
     try {
@@ -168,4 +164,4 @@ std::string to_hex(std::span<const std::uint8_t> bytes) {
     return text;
 }
 
-}  // namespace byeovd
+}
