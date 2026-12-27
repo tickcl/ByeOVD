@@ -192,6 +192,13 @@ certificate; that path is covered by the classification logic only.
 
 ![Test run, 68 of 68 passed](docs/images/tests.png)
 
+## Releases
+
+Pushing a tag that matches the project version in `CMakeLists.txt` builds the
+demo with a static runtime, runs the tests and publishes a GitHub release with
+`byeovd_cli.exe`, a zip with the license files and `SHA256SUMS.txt`. The
+binaries are not code signed. The library is meant to be built from source.
+
 ## Updating the database
 
 ```powershell

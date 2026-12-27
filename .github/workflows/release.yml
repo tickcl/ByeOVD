@@ -1,0 +1,52 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check that the tag matches the project version
+        shell: pwsh
+        run: |
+          $pattern = 'project\s*\(\s*ByeOVD\s+VERSION\s+([0-9.]+)'
+          $found = [regex]::Match((Get-Content CMakeLists.txt -Raw), $pattern)
+          $expected = "v$($found.Groups[1].Value)"
+          if ($env:GITHUB_REF_NAME -ne $expected) {
+              throw "Tag $env:GITHUB_REF_NAME does not match $expected"
+          }
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Package
+        shell: pwsh
+        run: |
+          $name = "byeovd-$env:GITHUB_REF_NAME-windows-x64"
+          New-Item -ItemType Directory -Force "dist/$name/licenses" | Out-Null
+          Copy-Item build/Release/byeovd_cli.exe, LICENSE, NOTICE, README.md "dist/$name"
+          Copy-Item licenses/Apache-2.0.txt "dist/$name/licenses"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+          Copy-Item build/Release/byeovd_cli.exe dist
+          Get-ChildItem dist -File | ForEach-Object {
+              "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem dist -File).FullName
+          gh release create $env:GITHUB_REF_NAME @files --verify-tag --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }
