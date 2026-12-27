@@ -3,10 +3,13 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace byeovd {
 
@@ -58,6 +61,20 @@ enum class Verdict {
     no_findings,
     inconclusive,
 };
+
+// A kernel image that was loaded at the time of the call.
+struct LoadedDriver {
+    // As reported by the kernel. Empty if it could not be read.
+    std::wstring reported_path;
+    // An existing file on disk, or why none could be determined. The file on
+    // disk is not necessarily the image in memory: it can be replaced after
+    // the driver is loaded.
+    Checked<std::filesystem::path> file;
+};
+
+// Lists loaded kernel images. Needs no elevation. Drivers that are manually
+// mapped or already unloaded are not reported.
+[[nodiscard]] Checked<std::vector<LoadedDriver>> enumerate_drivers() noexcept;
 
 [[nodiscard]] std::string_view version() noexcept;
 

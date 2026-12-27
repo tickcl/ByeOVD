@@ -14,7 +14,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Catch2)
 
-add_executable(byeovd_tests result_test.cpp version_test.cpp)
+add_executable(byeovd_tests
+  enumerate_test.cpp
+  module_list_test.cpp
+  path_resolver_test.cpp
+  result_test.cpp
+  version_test.cpp)
+# Internal headers are tested directly.
+target_include_directories(byeovd_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(byeovd_tests PRIVATE byeovd::byeovd Catch2::Catch2WithMain)
 target_compile_options(byeovd_tests PRIVATE ${BYEOVD_WARNINGS})
 

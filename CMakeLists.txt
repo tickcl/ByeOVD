@@ -9,7 +9,11 @@ endif()
 option(BYEOVD_BUILD_CLI "Build the command line demo" ${PROJECT_IS_TOP_LEVEL})
 option(BYEOVD_BUILD_TESTS "Build the unit tests" ${PROJECT_IS_TOP_LEVEL})
 
-add_library(byeovd STATIC src/version.cpp)
+add_library(byeovd STATIC
+  src/enumerate.cpp
+  src/module_list.cpp
+  src/path_resolver.cpp
+  src/version.cpp)
 add_library(byeovd::byeovd ALIAS byeovd)
 target_compile_features(byeovd PUBLIC cxx_std_20)
 target_include_directories(byeovd PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
