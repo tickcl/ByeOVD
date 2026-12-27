@@ -17,6 +17,7 @@ add_executable(byeovd_tests
   hashing_test.cpp
   json_test.cpp
   module_list_test.cpp
+  monitor_test.cpp
   path_resolver_test.cpp
   policy_test.cpp
   result_test.cpp

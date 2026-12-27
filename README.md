@@ -19,6 +19,7 @@ never loads, unloads or talks to a driver.
   vulnerable driver blocklist.
 - Applies the policy chosen by the integrator: log (default), callback, or
   terminate the host process.
+- Scans once, or keeps monitoring in the background under the host's control.
 
 A check that could not be performed is reported as unknown. It is never reported
 as a negative result.
@@ -64,7 +65,53 @@ The system state is returned next to the verdict and does not change it.
 Your own entries can be added through `ScanOptions::additional` without
 rebuilding the database.
 
-`scan` is a single snapshot. There is no background monitoring.
+`scan` is a single snapshot.
+
+## Monitoring
+
+`Monitor` repeats the check on its own thread for as long as the host wants.
+
+```cpp
+byeovd::MonitorOptions options;
+options.interval = std::chrono::seconds{5};
+options.scan.action = byeovd::Action::callback;
+options.scan.on_result = [](const byeovd::Report& report) {
+    // report.drivers holds only new or changed drivers
+};
+
+byeovd::Monitor monitor(std::move(options));
+if (!monitor.start()) {
+    // the thread could not be created
+}
+monitor.scan_now();
+monitor.pause();
+monitor.resume();
+monitor.set_interval(std::chrono::seconds{30});
+monitor.stop();
+```
+
+| Call | Effect |
+|---|---|
+| `start` | Starts the thread. The first check reports every loaded driver |
+| `stop` | Stops and waits for the thread. Also done by the destructor |
+| `pause`, `resume` | Suspends checking. `resume` checks immediately |
+| `scan_now` | Checks without waiting for the interval. No effect while paused |
+| `set_interval` | Changes the time between checks, from 100 ms to 24 hours |
+| `running`, `paused` | Current state |
+
+A driver is checked again when it was unloaded and loaded, when its file size or
+write time changed, or when it could not be read last time. It is reported again
+only if its file or verdict changed. A failure to list drivers is reported once
+until listing works again.
+
+The policy applies to every report, so `terminate` also works while monitoring.
+Callbacks run on the monitor thread. They may call `stop`, `pause` and
+`scan_now`. They cannot restart a monitor that they stopped.
+
+Monitoring is polling. A driver that is loaded and unloaded between two checks
+is not seen. A change of system state alone does not produce a report, and a
+revocation published after a driver was checked is not noticed until the monitor
+is restarted.
 
 ## Command line demo
 
@@ -76,6 +123,8 @@ Without files, checks the loaded drivers. With files, checks those.
   --online-revocation  allow network access to check revocation
   --test-sha256 <hex>  treat a file with this SHA256 as vulnerable
   --terminate          end the process on a detection (policy demo)
+  --monitor            keep checking drivers until Ctrl+C
+  --interval <sec>     time between checks with --monitor, default 5
 exit code: 0 no findings, 1 detected, 2 usage, 3 inconclusive
 ```
 
@@ -134,13 +183,14 @@ files and system files whose hashes are added as test entries.
 | Signatures | Embedded, catalog, unsigned and tampered files, revocation status |
 | System state | Every flag combination and unreadable values |
 | Policy | Verdicts, the three actions, and real termination of a child process |
+| Monitor | New, reloaded, replaced and unreadable drivers; pause, stop and restart |
 | Generator | Untrusted input, deterministic output, rejection of unknown data |
 
 Some tests use files of the running Windows installation, such as
 `ntoskrnl.exe` and `notepad.exe`. There is no test with a really revoked
 certificate; that path is covered by the classification logic only.
 
-![Test run, 57 of 57 passed](docs/images/tests.png)
+![Test run, 68 of 68 passed](docs/images/tests.png)
 
 ## Updating the database
 

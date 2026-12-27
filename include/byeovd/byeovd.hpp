@@ -1,13 +1,17 @@
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -168,6 +172,34 @@ struct ScanOptions {
 inline constexpr std::uint32_t kTerminationExitCode = 0xB7E0D001;
 
 [[nodiscard]] Report scan(const ScanOptions& options = {}) noexcept;
+
+struct MonitorOptions {
+    ScanOptions scan;
+    std::chrono::milliseconds interval{5000};
+};
+
+class Monitor {
+public:
+    explicit Monitor(MonitorOptions options = {});
+    ~Monitor();
+    Monitor(const Monitor&) = delete;
+    Monitor& operator=(const Monitor&) = delete;
+
+    [[nodiscard]] bool start() noexcept;
+    void stop() noexcept;
+    void pause() noexcept;
+    void resume() noexcept;
+    void scan_now() noexcept;
+    void set_interval(std::chrono::milliseconds interval) noexcept;
+    [[nodiscard]] bool running() const noexcept;
+    [[nodiscard]] bool paused() const noexcept;
+
+private:
+    struct State;
+    std::shared_ptr<State> state_;
+    std::mutex control_;
+    std::thread worker_;
+};
 
 [[nodiscard]] std::string to_hex(std::span<const std::uint8_t> bytes);
 

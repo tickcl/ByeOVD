@@ -15,6 +15,7 @@ add_library(byeovd STATIC
   src/generated/loldrivers_db.cpp
   src/hashing.cpp
   src/module_list.cpp
+  src/monitor.cpp
   src/path_resolver.cpp
   src/policy.cpp
   src/scan.cpp

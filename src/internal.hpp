@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -152,5 +153,37 @@ enum class TrustOutcome {
     const Checked<std::vector<DriverReport>>& drivers) noexcept;
 void apply_policy(const Report& report, const ScanOptions& options,
                   const std::function<void()>& terminate) noexcept;
+
+struct FileStamp {
+    std::uint64_t size;
+    std::uint64_t written;
+    bool operator==(const FileStamp&) const = default;
+};
+
+struct MonitorProbes {
+    std::function<Checked<std::vector<LoadedDriver>>()> enumerate;
+    std::function<std::optional<FileStamp>(const std::filesystem::path&)> stamp;
+    std::function<DriverReport(const LoadedDriver&)> check;
+};
+
+class MonitorMemory {
+public:
+    [[nodiscard]] std::optional<Checked<std::vector<DriverReport>>> next(
+        const MonitorProbes& probes, const std::function<bool()>& cancelled);
+
+private:
+    struct Seen {
+        std::optional<FileStamp> stamp;
+        bool settled;
+        Verdict verdict;
+    };
+
+    std::map<std::wstring, Seen> seen_;
+    bool list_failed_ = false;
+};
+
+[[nodiscard]] DriverReport check_driver(const LoadedDriver& driver,
+                                        const ScanOptions& options);
+[[noreturn]] void terminate_host() noexcept;
 
 }

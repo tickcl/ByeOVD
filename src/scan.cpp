@@ -18,6 +18,10 @@ DriverReport not_checked(const LoadedDriver& driver, const CheckError& error) {
             Verdict::inconclusive};
 }
 
+}
+
+namespace detail {
+
 DriverReport check_driver(const LoadedDriver& driver,
                           const ScanOptions& options) {
     if (!driver.file.known()) {
@@ -40,6 +44,15 @@ DriverReport check_driver(const LoadedDriver& driver,
     return report;
 }
 
+[[noreturn]] void terminate_host() noexcept {
+    TerminateProcess(GetCurrentProcess(), kTerminationExitCode);
+    __fastfail(FAST_FAIL_FATAL_APP_EXIT);
+}
+
+}
+
+namespace {
+
 Checked<std::vector<DriverReport>> check_drivers(const ScanOptions& options) {
     const auto loaded = enumerate_drivers();
     if (!loaded.known()) {
@@ -48,14 +61,9 @@ Checked<std::vector<DriverReport>> check_drivers(const ScanOptions& options) {
     std::vector<DriverReport> reports;
     reports.reserve(loaded.value()->size());
     for (const LoadedDriver& driver : *loaded.value()) {
-        reports.push_back(check_driver(driver, options));
+        reports.push_back(detail::check_driver(driver, options));
     }
     return reports;
-}
-
-[[noreturn]] void terminate_host() noexcept {
-    TerminateProcess(GetCurrentProcess(), kTerminationExitCode);
-    __fastfail(FAST_FAIL_FATAL_APP_EXIT);
 }
 
 Checked<std::vector<DriverReport>> collect(
@@ -75,7 +83,7 @@ Report scan(const ScanOptions& options) noexcept {
     auto drivers = collect(options);
     const Verdict verdict = detail::judge_report(drivers);
     const Report report{std::move(drivers), query_system_state(), verdict};
-    detail::apply_policy(report, options, terminate_host);
+    detail::apply_policy(report, options, detail::terminate_host);
     return report;
 }
 

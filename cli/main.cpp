@@ -1,6 +1,8 @@
 #include <windows.h>
 
+#include <atomic>
 #include <byeovd/byeovd.hpp>
+#include <chrono>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -23,6 +25,8 @@ constexpr std::string_view kUsage =
     "  --online-revocation  allow network access to check revocation\n"
     "  --test-sha256 <hex>  treat a file with this SHA256 as vulnerable\n"
     "  --terminate          end the process on a detection (policy demo)\n"
+    "  --monitor            keep checking drivers until Ctrl+C\n"
+    "  --interval <sec>     time between checks with --monitor, default 5\n"
     "exit code: 0 no findings, 1 detected, 2 usage, 3 inconclusive\n";
 
 struct Arguments {
@@ -30,7 +34,81 @@ struct Arguments {
     std::vector<std::filesystem::path> files;
     bool all = false;
     bool json = false;
+    bool monitor = false;
+    std::chrono::seconds interval{5};
 };
+
+HANDLE stop_requested = nullptr;
+
+BOOL WINAPI request_stop(DWORD) {
+    SetEvent(stop_requested);
+    return TRUE;
+}
+
+std::optional<std::chrono::seconds> parse_seconds(std::wstring_view text) {
+    if (text.empty() || text.size() > 5 ||
+        text.find_first_not_of(L"0123456789") != std::wstring_view::npos) {
+        return std::nullopt;
+    }
+    const long value = std::stol(std::wstring{text});
+    if (value == 0) {
+        return std::nullopt;
+    }
+    return std::chrono::seconds{value};
+}
+
+int exit_code(byeovd::Verdict verdict) {
+    switch (verdict) {
+        case byeovd::Verdict::no_findings:
+            return kExitNoFindings;
+        case byeovd::Verdict::detected:
+            return kExitDetected;
+        case byeovd::Verdict::inconclusive:
+            break;
+    }
+    return kExitInconclusive;
+}
+
+int run_monitor(const Arguments& arguments) {
+    stop_requested = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (stop_requested == nullptr ||
+        !SetConsoleCtrlHandler(request_stop, TRUE)) {
+        std::cerr << "cannot wait for Ctrl+C\n";
+        return kExitInconclusive;
+    }
+
+    std::atomic<bool> detected = false;
+    std::atomic<bool> inconclusive = false;
+    byeovd::MonitorOptions options{arguments.options, arguments.interval};
+    if (options.scan.action == byeovd::Action::log) {
+        options.scan.action = byeovd::Action::callback;
+    }
+    options.scan.on_result = [&](const byeovd::Report& report) {
+        detected = detected || report.verdict == byeovd::Verdict::detected;
+        inconclusive =
+            inconclusive || report.verdict == byeovd::Verdict::inconclusive;
+        if (arguments.json) {
+            byeovd::cli::print_json(std::cout, report);
+        } else {
+            byeovd::cli::print_text(std::cout, report, arguments.all);
+        }
+        std::cout.flush();
+    };
+
+    byeovd::Monitor monitor(std::move(options));
+    if (!monitor.start()) {
+        std::cerr << "cannot start the monitor\n";
+        return kExitInconclusive;
+    }
+    std::cerr << "monitoring, press Ctrl+C to stop\n";
+    WaitForSingleObject(stop_requested, INFINITE);
+    monitor.stop();
+
+    if (detected) {
+        return kExitDetected;
+    }
+    return inconclusive ? kExitInconclusive : kExitNoFindings;
+}
 
 std::optional<Arguments> parse(int argc, wchar_t* argv[]) {
     Arguments arguments;
@@ -41,6 +119,14 @@ std::optional<Arguments> parse(int argc, wchar_t* argv[]) {
             arguments.all = true;
         } else if (argument == L"--json") {
             arguments.json = true;
+        } else if (argument == L"--monitor") {
+            arguments.monitor = true;
+        } else if (argument == L"--interval" && i + 1 < argc) {
+            const auto seconds = parse_seconds(argv[++i]);
+            if (!seconds) {
+                return std::nullopt;
+            }
+            arguments.interval = *seconds;
         } else if (argument == L"--online-revocation") {
             arguments.options.signature.online_revocation = true;
         } else if (argument == L"--terminate") {
@@ -65,6 +151,9 @@ std::optional<Arguments> parse(int argc, wchar_t* argv[]) {
             arguments.files.emplace_back(argument);
         }
     }
+    if (arguments.monitor && !arguments.files.empty()) {
+        return std::nullopt;
+    }
     return arguments;
 }
 
@@ -85,6 +174,10 @@ int wmain(int argc, wchar_t* argv[]) {
         return kExitNoFindings;
     }
 
+    if (arguments->monitor) {
+        return run_monitor(*arguments);
+    }
+
     if (arguments->options.action == byeovd::Action::terminate) {
         arguments->options.on_result = [](const byeovd::Report& report) {
             byeovd::cli::print_text(std::cout, report, false);
@@ -98,13 +191,5 @@ int wmain(int argc, wchar_t* argv[]) {
         byeovd::cli::print_text(std::cout, report, arguments->all);
     }
 
-    switch (report.verdict) {
-        case byeovd::Verdict::no_findings:
-            return kExitNoFindings;
-        case byeovd::Verdict::detected:
-            return kExitDetected;
-        case byeovd::Verdict::inconclusive:
-            break;
-    }
-    return kExitInconclusive;
+    return exit_code(report.verdict);
 }
