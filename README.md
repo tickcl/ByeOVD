@@ -237,4 +237,4 @@ Tested on Windows 11 build 26300.
 ## License
 
 MIT, see [LICENSE](LICENSE). The embedded database is derived from LOLDrivers
-under the Apache License 2.0, see [NOTICE](NOTICE).
+under the [Apache License 2.0](licenses/Apache-2.0.txt), see [NOTICE](NOTICE).

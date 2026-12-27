@@ -5,7 +5,7 @@ Licensed under the MIT License (see LICENSE).
 src/generated/loldrivers_db.cpp is derived from the LOLDrivers project
 (https://www.loldrivers.io, https://github.com/magicsword-io/LOLDrivers),
 licensed under the Apache License, Version 2.0
-(https://www.apache.org/licenses/LICENSE-2.0).
+(see licenses/Apache-2.0.txt).
 
 Changes: only record identifiers, the first tag, the category, the verified
 flag and file hashes were kept, and they were converted to C++ tables by
