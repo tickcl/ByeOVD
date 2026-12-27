@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -87,10 +88,43 @@ struct FileHashes {
     // Authenticode hashes of a PE image. Unknown for anything else.
     Checked<Sha256Digest> authentihash_sha256;
     Checked<Sha1Digest> authentihash_sha1;
+    // Some database records list only the SHA1 of the file.
+    Checked<Sha1Digest> sha1;
 };
 
 // All hashes are computed through one handle that blocks writers.
 [[nodiscard]] FileHashes hash_file(const std::filesystem::path& file) noexcept;
+
+enum class DriverCategory { vulnerable, malicious };
+
+enum class HashKind {
+    file_sha256,
+    authentihash_sha256,
+    authentihash_sha1,
+    file_sha1,
+};
+
+struct DatabaseMatch {
+    std::string id;    // LOLDrivers record id, empty for integrator entries
+    std::string name;  // for display only, never used for matching
+    DriverCategory category;
+    bool verified;  // whether LOLDrivers marks the record as verified
+    HashKind matched_by;
+};
+
+// An entry the integrator adds on top of the embedded database.
+struct KnownHash {
+    HashKind kind;
+    std::string hex;
+    std::string name;
+    DriverCategory category;
+};
+
+// An empty optional means every hash was computed and none is listed. If a
+// hash is missing and the others do not match, the result is an error.
+[[nodiscard]] Checked<std::optional<DatabaseMatch>> match_database(
+    const FileHashes& hashes,
+    std::span<const KnownHash> additional = {}) noexcept;
 
 // Lower case hexadecimal.
 [[nodiscard]] std::string to_hex(std::span<const std::uint8_t> bytes);

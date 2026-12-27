@@ -1,1 +1,2 @@
 * text=auto eol=lf
+src/generated/*.cpp linguist-generated=true

@@ -105,6 +105,9 @@ TEST_CASE("a file that is not a PE image has no Authenticode hash") {
     CHECK(hashes.sha256.known());
     CHECK_FALSE(hashes.authentihash_sha256.known());
     CHECK_FALSE(hashes.authentihash_sha1.known());
+    REQUIRE(hashes.sha1.known());
+    CHECK(byeovd::to_hex(*hashes.sha1.value()) ==
+          "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d");
 }
 
 TEST_CASE("a missing file leaves every hash unknown") {

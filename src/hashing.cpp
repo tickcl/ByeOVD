@@ -63,13 +63,14 @@ bool is_pe_image(HANDLE file) {
            signature == IMAGE_NT_SIGNATURE;
 }
 
-Checked<Sha256Digest> flat_sha256(HANDLE file) {
+template <class Digest>
+Checked<Digest> flat_hash(HANDLE file, BCRYPT_ALG_HANDLE algorithm) {
     if (!rewind(file)) {
         return hashing_error(GetLastError());
     }
     BCRYPT_HASH_HANDLE raw = nullptr;
-    NTSTATUS status = BCryptCreateHash(BCRYPT_SHA256_ALG_HANDLE, &raw, nullptr,
-                                       0, nullptr, 0, 0);
+    NTSTATUS status =
+        BCryptCreateHash(algorithm, &raw, nullptr, 0, nullptr, 0, 0);
     if (status < 0) {
         return status_error(status);
     }
@@ -90,7 +91,7 @@ Checked<Sha256Digest> flat_sha256(HANDLE file) {
         }
     }
 
-    Sha256Digest digest{};
+    Digest digest{};
     status = BCryptFinishHash(hash.get(), digest.data(),
                               static_cast<ULONG>(digest.size()), 0);
     if (status < 0) {
@@ -124,7 +125,7 @@ Checked<Digest> authentihash(HANDLE file, const wchar_t* algorithm) {
 
 FileHashes all_unknown(DWORD code) {
     const CheckError error = hashing_error(code);
-    return {error, error, error};
+    return {error, error, error, error};
 }
 
 }  // namespace
@@ -139,9 +140,10 @@ FileHashes hash_file(const std::filesystem::path& file) noexcept {
         }
         const UniqueFile handle{raw};
         return {
-            flat_sha256(handle.get()),
+            flat_hash<Sha256Digest>(handle.get(), BCRYPT_SHA256_ALG_HANDLE),
             authentihash<Sha256Digest>(handle.get(), BCRYPT_SHA256_ALGORITHM),
-            authentihash<Sha1Digest>(handle.get(), BCRYPT_SHA1_ALGORITHM)};
+            authentihash<Sha1Digest>(handle.get(), BCRYPT_SHA1_ALGORITHM),
+            flat_hash<Sha1Digest>(handle.get(), BCRYPT_SHA1_ALG_HANDLE)};
     } catch (const std::bad_alloc&) {
         return all_unknown(ERROR_NOT_ENOUGH_MEMORY);
     } catch (...) {

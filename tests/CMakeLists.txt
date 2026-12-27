@@ -15,6 +15,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Catch2)
 
 add_executable(byeovd_tests
+  database_test.cpp
   enumerate_test.cpp
   hashing_test.cpp
   module_list_test.cpp
@@ -29,3 +30,9 @@ target_compile_options(byeovd_tests PRIVATE ${BYEOVD_WARNINGS})
 
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
 catch_discover_tests(byeovd_tests)
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  add_test(NAME generator_tests
+    COMMAND Python3::Interpreter -B -m unittest discover -s ${PROJECT_SOURCE_DIR}/tools)
+endif()

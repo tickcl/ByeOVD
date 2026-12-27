@@ -22,12 +22,31 @@ void print_hash(const char* label, const byeovd::Checked<Digest>& hash) {
     std::cout << '\n';
 }
 
+void print_match(
+    const byeovd::Checked<std::optional<byeovd::DatabaseMatch>>& result) {
+    std::cout << "  database            ";
+    if (!result.known()) {
+        std::cout << "unknown (error " << result.error()->win32_code << ")\n";
+    } else if (!result.value()->has_value()) {
+        std::cout << "not listed\n";
+    } else {
+        const byeovd::DatabaseMatch& match = **result.value();
+        std::cout << (match.category == byeovd::DriverCategory::malicious
+                          ? "MALICIOUS "
+                          : "VULNERABLE ")
+                  << match.name << ' ' << match.id
+                  << (match.verified ? "" : " (unverified record)") << '\n';
+    }
+}
+
 void print_file(const std::filesystem::path& file) {
     std::cout << to_utf8(file) << '\n';
     const byeovd::FileHashes hashes = byeovd::hash_file(file);
     print_hash("sha256             ", hashes.sha256);
     print_hash("authentihash-sha256", hashes.authentihash_sha256);
     print_hash("authentihash-sha1  ", hashes.authentihash_sha1);
+    print_hash("sha1               ", hashes.sha1);
+    print_match(byeovd::match_database(hashes));
 }
 
 }  // namespace
