@@ -11,11 +11,38 @@ std::string to_utf8(const std::filesystem::path& path) {
     return {text.begin(), text.end()};
 }
 
+template <class Digest>
+void print_hash(const char* label, const byeovd::Checked<Digest>& hash) {
+    std::cout << "  " << label << ' ';
+    if (hash.known()) {
+        std::cout << byeovd::to_hex(*hash.value());
+    } else {
+        std::cout << "unknown (error " << hash.error()->win32_code << ')';
+    }
+    std::cout << '\n';
+}
+
+void print_file(const std::filesystem::path& file) {
+    std::cout << to_utf8(file) << '\n';
+    const byeovd::FileHashes hashes = byeovd::hash_file(file);
+    print_hash("sha256             ", hashes.sha256);
+    print_hash("authentihash-sha256", hashes.authentihash_sha256);
+    print_hash("authentihash-sha1  ", hashes.authentihash_sha1);
+}
+
 }  // namespace
 
-int main() {
+// Without arguments lists the loaded drivers. With arguments hashes the files.
+int wmain(int argc, wchar_t* argv[]) {
     SetConsoleOutputCP(CP_UTF8);
     std::cout << "ByeOVD " << byeovd::version() << '\n';
+
+    if (argc > 1) {
+        for (int i = 1; i < argc; ++i) {
+            print_file(argv[i]);
+        }
+        return 0;
+    }
 
     const auto drivers = byeovd::enumerate_drivers();
     if (!drivers.known()) {
@@ -26,13 +53,13 @@ int main() {
 
     std::size_t unresolved = 0;
     for (const byeovd::LoadedDriver& driver : *drivers.value()) {
-        if (driver.file.known()) {
-            std::cout << to_utf8(*driver.file.value()) << '\n';
-        } else {
+        if (!driver.file.known()) {
             ++unresolved;
             std::cout << "unknown (error " << driver.file.error()->win32_code
                       << "): " << to_utf8(driver.reported_path) << '\n';
+            continue;
         }
+        print_file(*driver.file.value());
     }
     std::cout << drivers.value()->size() << " loaded, " << unresolved
               << " without a file\n";

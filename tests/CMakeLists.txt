@@ -16,13 +16,15 @@ FetchContent_MakeAvailable(Catch2)
 
 add_executable(byeovd_tests
   enumerate_test.cpp
+  hashing_test.cpp
   module_list_test.cpp
   path_resolver_test.cpp
   result_test.cpp
   version_test.cpp)
 # Internal headers are tested directly.
 target_include_directories(byeovd_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(byeovd_tests PRIVATE byeovd::byeovd Catch2::Catch2WithMain)
+target_link_libraries(byeovd_tests
+  PRIVATE byeovd::byeovd Catch2::Catch2WithMain bcrypt)
 target_compile_options(byeovd_tests PRIVATE ${BYEOVD_WARNINGS})
 
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)

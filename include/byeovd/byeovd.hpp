@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
+#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -75,6 +77,23 @@ struct LoadedDriver {
 // Lists loaded kernel images. Needs no elevation. Drivers that are manually
 // mapped or already unloaded are not reported.
 [[nodiscard]] Checked<std::vector<LoadedDriver>> enumerate_drivers() noexcept;
+
+using Sha1Digest = std::array<std::uint8_t, 20>;
+using Sha256Digest = std::array<std::uint8_t, 32>;
+
+struct FileHashes {
+    // Hash of the file bytes.
+    Checked<Sha256Digest> sha256;
+    // Authenticode hashes of a PE image. Unknown for anything else.
+    Checked<Sha256Digest> authentihash_sha256;
+    Checked<Sha1Digest> authentihash_sha1;
+};
+
+// All hashes are computed through one handle that blocks writers.
+[[nodiscard]] FileHashes hash_file(const std::filesystem::path& file) noexcept;
+
+// Lower case hexadecimal.
+[[nodiscard]] std::string to_hex(std::span<const std::uint8_t> bytes);
 
 [[nodiscard]] std::string_view version() noexcept;
 
