@@ -16,6 +16,7 @@ add_library(byeovd STATIC
   src/hashing.cpp
   src/module_list.cpp
   src/path_resolver.cpp
+  src/signature.cpp
   src/version.cpp)
 add_library(byeovd::byeovd ALIAS byeovd)
 target_compile_features(byeovd PUBLIC cxx_std_20)
@@ -31,7 +32,6 @@ target_compile_options(byeovd PRIVATE ${BYEOVD_WARNINGS})
 
 if(BYEOVD_BUILD_CLI)
   add_executable(byeovd_cli cli/main.cpp)
-  set_target_properties(byeovd_cli PROPERTIES OUTPUT_NAME byeovd)
   target_link_libraries(byeovd_cli PRIVATE byeovd::byeovd)
   target_compile_options(byeovd_cli PRIVATE ${BYEOVD_WARNINGS})
 endif()

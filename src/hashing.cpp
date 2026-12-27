@@ -9,14 +9,13 @@
 #include <new>
 #include <vector>
 
+#include "file_handle.hpp"
+
 namespace byeovd {
 namespace {
 
 constexpr DWORD kReadChunk = 64 * 1024;
 
-struct HandleCloser {
-    void operator()(HANDLE handle) const noexcept { CloseHandle(handle); }
-};
 struct HashCloser {
     void operator()(void* hash) const noexcept { BCryptDestroyHash(hash); }
 };
@@ -25,7 +24,6 @@ struct CatalogCloser {
         CryptCATAdminReleaseContext(context, 0);
     }
 };
-using UniqueFile = std::unique_ptr<void, HandleCloser>;
 using UniqueHash = std::unique_ptr<void, HashCloser>;
 using UniqueCatalog = std::unique_ptr<void, CatalogCloser>;
 
@@ -132,13 +130,10 @@ FileHashes all_unknown(DWORD code) {
 
 FileHashes hash_file(const std::filesystem::path& file) noexcept {
     try {
-        const HANDLE raw = CreateFileW(
-            file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
-            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (raw == INVALID_HANDLE_VALUE) {
+        const detail::UniqueFile handle = detail::open_for_inspection(file);
+        if (!handle) {
             return all_unknown(GetLastError());
         }
-        const UniqueFile handle{raw};
         return {
             flat_hash<Sha256Digest>(handle.get(), BCRYPT_SHA256_ALG_HANDLE),
             authentihash<Sha256Digest>(handle.get(), BCRYPT_SHA256_ALGORITHM),

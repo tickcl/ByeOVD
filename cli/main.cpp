@@ -39,6 +39,36 @@ void print_match(
     }
 }
 
+void print_signature(const byeovd::SignatureCheck& check) {
+    std::cout << "  signature           ";
+    if (!check.signature.known()) {
+        std::cout << "unknown (error " << check.signature.error()->win32_code
+                  << ")\n";
+        return;
+    }
+    const byeovd::Signature& signature = *check.signature.value();
+    switch (signature.status) {
+        case byeovd::SignatureStatus::trusted:
+            std::cout << "trusted";
+            break;
+        case byeovd::SignatureStatus::unsigned_file:
+            std::cout << "UNSIGNED\n";
+            return;
+        case byeovd::SignatureStatus::untrusted:
+            std::cout << "UNTRUSTED";
+            break;
+    }
+    std::cout << (signature.source == byeovd::SignatureSource::catalog
+                      ? " (catalog)"
+                      : " (embedded)")
+              << ", revoked: ";
+    if (!check.revoked.known()) {
+        std::cout << "unknown\n";
+    } else {
+        std::cout << (*check.revoked.value() ? "YES" : "no") << '\n';
+    }
+}
+
 void print_file(const std::filesystem::path& file) {
     std::cout << to_utf8(file) << '\n';
     const byeovd::FileHashes hashes = byeovd::hash_file(file);
@@ -47,6 +77,7 @@ void print_file(const std::filesystem::path& file) {
     print_hash("authentihash-sha1  ", hashes.authentihash_sha1);
     print_hash("sha1               ", hashes.sha1);
     print_match(byeovd::match_database(hashes));
+    print_signature(byeovd::verify_signature(file));
 }
 
 }  // namespace

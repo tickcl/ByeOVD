@@ -126,6 +126,31 @@ struct KnownHash {
     const FileHashes& hashes,
     std::span<const KnownHash> additional = {}) noexcept;
 
+enum class SignatureStatus { trusted, unsigned_file, untrusted };
+enum class SignatureSource { none, embedded, catalog };
+
+struct Signature {
+    SignatureStatus status;
+    SignatureSource source;
+};
+
+struct SignatureCheck {
+    Checked<Signature> signature;
+    // Only answered for a signature that is trusted or was found revoked.
+    Checked<bool> revoked;
+};
+
+struct SignatureOptions {
+    // By default revocation is answered from the local cache only and no
+    // network traffic is generated.
+    bool online_revocation = false;
+};
+
+// User mode Authenticode policy. The kernel applies its own signing rules, so
+// "trusted" does not mean the driver would load, and the reverse.
+[[nodiscard]] SignatureCheck verify_signature(
+    const std::filesystem::path& file, SignatureOptions options = {}) noexcept;
+
 // Lower case hexadecimal.
 [[nodiscard]] std::string to_hex(std::span<const std::uint8_t> bytes);
 
