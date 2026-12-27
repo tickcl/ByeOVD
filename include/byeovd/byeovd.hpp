@@ -151,6 +151,24 @@ struct SignatureOptions {
 [[nodiscard]] SignatureCheck verify_signature(
     const std::filesystem::path& file, SignatureOptions options = {}) noexcept;
 
+enum class BlocklistState {
+    enforced_by_hvci,
+    // Read from an undocumented registry value: configuration, not proof.
+    enabled_in_registry,
+    disabled_in_registry,
+};
+
+struct SystemState {
+    Checked<bool> signature_enforcement;  // DSE
+    Checked<bool> test_signing;
+    Checked<bool> hvci;  // enforced, audit mode does not count
+    Checked<BlocklistState> blocklist;
+};
+
+// What Windows reports about itself. Needs no elevation. Code already running
+// in the kernel can falsify these answers.
+[[nodiscard]] SystemState query_system_state() noexcept;
+
 // Lower case hexadecimal.
 [[nodiscard]] std::string to_hex(std::span<const std::uint8_t> bytes);
 

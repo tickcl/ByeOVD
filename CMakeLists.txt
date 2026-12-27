@@ -17,6 +17,7 @@ add_library(byeovd STATIC
   src/module_list.cpp
   src/path_resolver.cpp
   src/signature.cpp
+  src/system_state.cpp
   src/version.cpp)
 add_library(byeovd::byeovd ALIAS byeovd)
 target_compile_features(byeovd PUBLIC cxx_std_20)

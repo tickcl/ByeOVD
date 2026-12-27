@@ -22,6 +22,7 @@ add_executable(byeovd_tests
   path_resolver_test.cpp
   result_test.cpp
   signature_test.cpp
+  system_state_test.cpp
   version_test.cpp)
 # Internal headers are tested directly.
 target_include_directories(byeovd_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)

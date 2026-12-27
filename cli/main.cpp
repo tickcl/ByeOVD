@@ -80,6 +80,41 @@ void print_file(const std::filesystem::path& file) {
     print_signature(byeovd::verify_signature(file));
 }
 
+void print_flag(const char* label, const byeovd::Checked<bool>& flag) {
+    std::cout << label;
+    if (!flag.known()) {
+        std::cout << "unknown (error " << flag.error()->win32_code << ")\n";
+    } else {
+        std::cout << (*flag.value() ? "on" : "off") << '\n';
+    }
+}
+
+const char* describe(byeovd::BlocklistState state) {
+    switch (state) {
+        case byeovd::BlocklistState::enforced_by_hvci:
+            return "enforced (HVCI)";
+        case byeovd::BlocklistState::enabled_in_registry:
+            return "enabled in registry";
+        case byeovd::BlocklistState::disabled_in_registry:
+            return "disabled in registry";
+    }
+    return "unknown";
+}
+
+void print_system_state() {
+    const byeovd::SystemState state = byeovd::query_system_state();
+    print_flag("signature enforcement: ", state.signature_enforcement);
+    print_flag("test signing:          ", state.test_signing);
+    print_flag("HVCI:                  ", state.hvci);
+    std::cout << "driver blocklist:      ";
+    if (state.blocklist.known()) {
+        std::cout << describe(*state.blocklist.value()) << '\n';
+    } else {
+        std::cout << "unknown (error " << state.blocklist.error()->win32_code
+                  << ")\n";
+    }
+}
+
 }  // namespace
 
 // Without arguments lists the loaded drivers. With arguments hashes the files.
@@ -94,6 +129,7 @@ int wmain(int argc, wchar_t* argv[]) {
         return 0;
     }
 
+    print_system_state();
     const auto drivers = byeovd::enumerate_drivers();
     if (!drivers.known()) {
         std::cerr << "driver list: unknown (error "

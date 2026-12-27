@@ -6,6 +6,7 @@
 #include <new>
 
 #include "module_list.hpp"
+#include "nt_query.hpp"
 #include "path_resolver.hpp"
 
 namespace byeovd {
@@ -17,39 +18,23 @@ constexpr int kMaxQueryAttempts = 5;
 // Room for drivers loaded between the size query and the read.
 constexpr ULONG kBufferSlack = 16 * 1024;
 
-using QuerySystemInformation = NTSTATUS(NTAPI*)(int, PVOID, ULONG, PULONG);
-using StatusToDosError = ULONG(NTAPI*)(NTSTATUS);
-
 CheckError enumeration_error(DWORD code) {
     return CheckError{Stage::enumeration, code};
 }
 
 Checked<std::vector<std::byte>> query_module_list() {
-    const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
-    if (ntdll == nullptr) {
-        return enumeration_error(GetLastError());
-    }
-    const auto query = reinterpret_cast<QuerySystemInformation>(
-        GetProcAddress(ntdll, "NtQuerySystemInformation"));
-    const auto to_dos_error = reinterpret_cast<StatusToDosError>(
-        GetProcAddress(ntdll, "RtlNtStatusToDosError"));
-    if (query == nullptr || to_dos_error == nullptr) {
-        return enumeration_error(ERROR_PROC_NOT_FOUND);
-    }
-
     std::vector<std::byte> buffer(kBufferSlack);
     for (int attempt = 0; attempt < kMaxQueryAttempts; ++attempt) {
-        ULONG needed = 0;
-        const NTSTATUS status =
-            query(kSystemModuleInformation, buffer.data(),
-                  static_cast<ULONG>(buffer.size()), &needed);
-        if (status >= 0) {
+        const detail::NtResult result = detail::query_system_information(
+            kSystemModuleInformation, buffer.data(),
+            static_cast<ULONG>(buffer.size()));
+        if (result.error == ERROR_SUCCESS) {
             return buffer;
         }
-        if (status != kInfoLengthMismatch) {
-            return enumeration_error(to_dos_error(status));
+        if (result.status != kInfoLengthMismatch) {
+            return enumeration_error(result.error);
         }
-        buffer.resize(static_cast<std::size_t>(needed) + kBufferSlack);
+        buffer.resize(static_cast<std::size_t>(result.length) + kBufferSlack);
     }
     return enumeration_error(ERROR_INSUFFICIENT_BUFFER);
 }
