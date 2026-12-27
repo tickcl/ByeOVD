@@ -10,6 +10,7 @@
 #include <new>
 #include <string>
 
+#include "checks.hpp"
 #include "file_handle.hpp"
 #include "trust_result.hpp"
 
@@ -79,7 +80,7 @@ CheckError signature_error(DWORD code) {
 }
 
 SignatureCheck unknown(DWORD code) {
-    return {signature_error(code), signature_error(code)};
+    return detail::unknown_signature(signature_error(code));
 }
 
 struct TrustResult {
@@ -222,8 +223,8 @@ std::optional<SignatureCheck> verify_in_catalog(
                     run_trust(data, false, options.online_revocation), options);
 }
 
-SignatureCheck verify_handle(const std::filesystem::path& file, HANDLE handle,
-                             const SignatureOptions& options) {
+SignatureCheck check_handle(const std::filesystem::path& file, HANDLE handle,
+                            const SignatureOptions& options) {
     WINTRUST_FILE_INFO info{};
     info.cbStruct = sizeof(info);
     info.pcwszFilePath = file.c_str();
@@ -250,6 +251,19 @@ SignatureCheck verify_handle(const std::filesystem::path& file, HANDLE handle,
 
 }  // namespace
 
+namespace detail {
+
+SignatureCheck unknown_signature(const CheckError& error) noexcept {
+    return {error, error};
+}
+
+SignatureCheck verify_open_file(const std::filesystem::path& path, HANDLE file,
+                                const SignatureOptions& options) {
+    return check_handle(path, file, options);
+}
+
+}  // namespace detail
+
 SignatureCheck verify_signature(const std::filesystem::path& file,
                                 SignatureOptions options) noexcept {
     try {
@@ -257,7 +271,7 @@ SignatureCheck verify_signature(const std::filesystem::path& file,
         if (!handle) {
             return unknown(GetLastError());
         }
-        return verify_handle(file, handle.get(), options);
+        return detail::verify_open_file(file, handle.get(), options);
     } catch (const std::bad_alloc&) {
         return unknown(ERROR_NOT_ENOUGH_MEMORY);
     } catch (...) {

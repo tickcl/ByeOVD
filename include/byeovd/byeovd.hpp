@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -168,6 +169,45 @@ struct SystemState {
 // What Windows reports about itself. Needs no elevation. Code already running
 // in the kernel can falsify these answers.
 [[nodiscard]] SystemState query_system_state() noexcept;
+
+struct DriverReport {
+    std::wstring reported_path;
+    Checked<std::filesystem::path> file;
+    // Without a file every check below carries the reason it is missing.
+    FileHashes hashes;
+    Checked<std::optional<DatabaseMatch>> database;
+    SignatureCheck signature;
+    Verdict verdict;
+};
+
+struct Report {
+    Checked<std::vector<DriverReport>> drivers;
+    // Reported alongside; it does not change the verdict.
+    SystemState system_state;
+    Verdict verdict;
+};
+
+enum class Action {
+    log,
+    callback,  // log, then pass the report to on_result
+    terminate  // as callback, then end the host process on a detection
+};
+
+struct ScanOptions {
+    Action action = Action::log;
+    // UTF-8 lines. Written to stderr when empty.
+    std::function<void(std::string_view)> log;
+    std::function<void(const Report&)> on_result;
+    // Ordinary machines are often inconclusive, so this ends the host often.
+    bool terminate_on_inconclusive = false;
+    std::vector<KnownHash> additional;
+    SignatureOptions signature;
+};
+
+inline constexpr std::uint32_t kTerminationExitCode = 0xB7E0D001;
+
+// Checks every loaded driver and applies the action.
+[[nodiscard]] Report scan(const ScanOptions& options = {}) noexcept;
 
 // Lower case hexadecimal.
 [[nodiscard]] std::string to_hex(std::span<const std::uint8_t> bytes);

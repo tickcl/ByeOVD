@@ -9,6 +9,7 @@
 #include <new>
 #include <vector>
 
+#include "checks.hpp"
 #include "file_handle.hpp"
 
 namespace byeovd {
@@ -122,11 +123,25 @@ Checked<Digest> authentihash(HANDLE file, const wchar_t* algorithm) {
 }
 
 FileHashes all_unknown(DWORD code) {
-    const CheckError error = hashing_error(code);
-    return {error, error, error, error};
+    return detail::unknown_hashes(hashing_error(code));
 }
 
 }  // namespace
+
+namespace detail {
+
+FileHashes unknown_hashes(const CheckError& error) noexcept {
+    return {error, error, error, error};
+}
+
+FileHashes hash_open_file(HANDLE file) {
+    return {flat_hash<Sha256Digest>(file, BCRYPT_SHA256_ALG_HANDLE),
+            authentihash<Sha256Digest>(file, BCRYPT_SHA256_ALGORITHM),
+            authentihash<Sha1Digest>(file, BCRYPT_SHA1_ALGORITHM),
+            flat_hash<Sha1Digest>(file, BCRYPT_SHA1_ALG_HANDLE)};
+}
+
+}  // namespace detail
 
 FileHashes hash_file(const std::filesystem::path& file) noexcept {
     try {
@@ -134,11 +149,7 @@ FileHashes hash_file(const std::filesystem::path& file) noexcept {
         if (!handle) {
             return all_unknown(GetLastError());
         }
-        return {
-            flat_hash<Sha256Digest>(handle.get(), BCRYPT_SHA256_ALG_HANDLE),
-            authentihash<Sha256Digest>(handle.get(), BCRYPT_SHA256_ALGORITHM),
-            authentihash<Sha1Digest>(handle.get(), BCRYPT_SHA1_ALGORITHM),
-            flat_hash<Sha1Digest>(handle.get(), BCRYPT_SHA1_ALG_HANDLE)};
+        return detail::hash_open_file(handle.get());
     } catch (const std::bad_alloc&) {
         return all_unknown(ERROR_NOT_ENOUGH_MEMORY);
     } catch (...) {

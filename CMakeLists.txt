@@ -16,6 +16,8 @@ add_library(byeovd STATIC
   src/hashing.cpp
   src/module_list.cpp
   src/path_resolver.cpp
+  src/policy.cpp
+  src/scan.cpp
   src/signature.cpp
   src/system_state.cpp
   src/version.cpp)
@@ -32,7 +34,7 @@ set(BYEOVD_WARNINGS /W4 /WX /permissive- /utf-8)
 target_compile_options(byeovd PRIVATE ${BYEOVD_WARNINGS})
 
 if(BYEOVD_BUILD_CLI)
-  add_executable(byeovd_cli cli/main.cpp)
+  add_executable(byeovd_cli cli/main.cpp cli/output.cpp)
   target_link_libraries(byeovd_cli PRIVATE byeovd::byeovd)
   target_compile_options(byeovd_cli PRIVATE ${BYEOVD_WARNINGS})
 endif()

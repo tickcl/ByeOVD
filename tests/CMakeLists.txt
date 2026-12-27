@@ -18,14 +18,17 @@ add_executable(byeovd_tests
   database_test.cpp
   enumerate_test.cpp
   hashing_test.cpp
+  json_test.cpp
   module_list_test.cpp
   path_resolver_test.cpp
+  policy_test.cpp
   result_test.cpp
   signature_test.cpp
   system_state_test.cpp
   version_test.cpp)
 # Internal headers are tested directly.
-target_include_directories(byeovd_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_include_directories(byeovd_tests
+  PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/cli)
 target_link_libraries(byeovd_tests
   PRIVATE byeovd::byeovd Catch2::Catch2WithMain bcrypt)
 target_compile_options(byeovd_tests PRIVATE ${BYEOVD_WARNINGS})
