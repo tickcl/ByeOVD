@@ -1,0 +1,22 @@
+include(FetchContent)
+
+# Catch2 must be built with the same standard as the tests, otherwise its
+# std::string_view support is missing at link time.
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Catch2 v3.16.1, pinned by commit so the tag cannot be moved under us.
+FetchContent_Declare(
+  Catch2
+  GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+  GIT_TAG 08092139210881f01a34e60c5f2fd6afa0ea4024
+  SYSTEM
+)
+FetchContent_MakeAvailable(Catch2)
+
+add_executable(byeovd_tests result_test.cpp version_test.cpp)
+target_link_libraries(byeovd_tests PRIVATE byeovd::byeovd Catch2::Catch2WithMain)
+target_compile_options(byeovd_tests PRIVATE ${BYEOVD_WARNINGS})
+
+include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
+catch_discover_tests(byeovd_tests)
