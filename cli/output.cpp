@@ -116,6 +116,17 @@ void print_driver(std::ostream& out, const DriverReport& driver) {
     out << "\"verdict\":" << json_string(name_of(driver.verdict)) << '}';
 }
 
+void print_drivers(std::ostream& out, std::span<const DriverReport> drivers) {
+    out << '[';
+    const char* separator = "";
+    for (const DriverReport& driver : drivers) {
+        out << separator;
+        print_driver(out, driver);
+        separator = ",";
+    }
+    out << ']';
+}
+
 }
 
 void print_text(std::ostream& out, const Report& report, bool all) {
@@ -175,24 +186,24 @@ void print_json(std::ostream& out, const Report& report) {
     if (!report.drivers.known()) {
         out << "\"unknown\"";
     } else {
-        out << '[';
-        const char* separator = "";
-        for (const DriverReport& driver : *report.drivers.value()) {
-            out << separator;
-            print_driver(out, driver);
-            separator = ",";
-        }
-        out << ']';
+        print_drivers(out, *report.drivers.value());
     }
     out << "}\n";
 }
 
-void print_file(std::ostream& out, const std::filesystem::path& file,
-                const ScanOptions& options) {
-    const FileHashes hashes = hash_file(file);
-    out << utf8(file) << '\n';
-    print_checks(out, hashes, match_database(hashes, options.additional),
-                 verify_signature(file, options.signature));
+void print_file(std::ostream& out, const DriverReport& report) {
+    out << utf8(report.reported_path) << '\n';
+    print_checks(out, report.hashes, report.database, report.signature);
+}
+
+void print_files_json(std::ostream& out, std::span<const DriverReport> files,
+                      Verdict verdict) {
+    out << '{';
+    member(out, "version", std::string{version()});
+    member(out, "verdict", name_of(verdict));
+    out << "\"files\":";
+    print_drivers(out, files);
+    out << "}\n";
 }
 
 }

@@ -12,6 +12,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Catch2)
 
 add_executable(byeovd_tests
+  check_file_test.cpp
   database_test.cpp
   enumerate_test.cpp
   hashing_test.cpp

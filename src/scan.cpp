@@ -79,6 +79,21 @@ Checked<std::vector<DriverReport>> collect(
 
 }
 
+Checked<DriverReport> check_file(const std::filesystem::path& file,
+                                 std::span<const KnownHash> additional,
+                                 SignatureOptions signature) noexcept {
+    try {
+        ScanOptions options;
+        options.additional.assign(additional.begin(), additional.end());
+        options.signature = signature;
+        return detail::check_driver({file.wstring(), file}, options);
+    } catch (const std::bad_alloc&) {
+        return CheckError{Stage::hashing, ERROR_NOT_ENOUGH_MEMORY};
+    } catch (...) {
+        return CheckError{Stage::hashing, ERROR_UNHANDLED_EXCEPTION};
+    }
+}
+
 Report scan(const ScanOptions& options) noexcept {
     auto drivers = collect(options);
     const Verdict verdict = detail::judge_report(drivers);

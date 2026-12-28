@@ -158,6 +158,11 @@ struct Report {
     Verdict verdict;
 };
 
+[[nodiscard]] Checked<DriverReport> check_file(
+    const std::filesystem::path& file,
+    std::span<const KnownHash> additional = {},
+    SignatureOptions signature = {}) noexcept;
+
 enum class Action { log, callback, terminate };
 
 struct ScanOptions {

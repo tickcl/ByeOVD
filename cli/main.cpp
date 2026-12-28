@@ -69,6 +69,39 @@ int exit_code(byeovd::Verdict verdict) {
     return kExitInconclusive;
 }
 
+byeovd::Verdict worst(byeovd::Verdict left, byeovd::Verdict right) {
+    using enum byeovd::Verdict;
+    if (left == detected || right == detected) {
+        return detected;
+    }
+    return left == inconclusive || right == inconclusive ? inconclusive
+                                                         : no_findings;
+}
+
+int run_files(const Arguments& arguments) {
+    std::vector<byeovd::DriverReport> reports;
+    byeovd::Verdict verdict = byeovd::Verdict::no_findings;
+    for (const auto& file : arguments.files) {
+        const auto checked = byeovd::check_file(
+            file, arguments.options.additional, arguments.options.signature);
+        if (!checked.known()) {
+            std::cerr << "cannot check a file (error "
+                      << checked.error()->win32_code << ")\n";
+            verdict = worst(verdict, byeovd::Verdict::inconclusive);
+            continue;
+        }
+        verdict = worst(verdict, checked.value()->verdict);
+        reports.push_back(*checked.value());
+        if (!arguments.json) {
+            byeovd::cli::print_file(std::cout, reports.back());
+        }
+    }
+    if (arguments.json) {
+        byeovd::cli::print_files_json(std::cout, reports, verdict);
+    }
+    return exit_code(verdict);
+}
+
 int run_monitor(const Arguments& arguments) {
     stop_requested = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (stop_requested == nullptr ||
@@ -168,10 +201,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
 
     if (!arguments->files.empty()) {
-        for (const auto& file : arguments->files) {
-            byeovd::cli::print_file(std::cout, file, arguments->options);
-        }
-        return kExitNoFindings;
+        return run_files(*arguments);
     }
 
     if (arguments->monitor) {

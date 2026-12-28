@@ -67,6 +67,18 @@ rebuilding the database.
 
 `scan` is a single snapshot.
 
+`check_file` runs the same checks on one file, for example before a host
+installs or loads it. It returns the report with its verdict and applies no
+policy.
+
+```cpp
+const auto checked = byeovd::check_file(path);
+if (checked.known() &&
+    checked.value()->verdict == byeovd::Verdict::detected) {
+    // refuse the file
+}
+```
+
 ## Monitoring
 
 `Monitor` repeats the check on its own thread for as long as the host wants.
@@ -128,8 +140,9 @@ Without files, checks the loaded drivers. With files, checks those.
 exit code: 0 no findings, 1 detected, 2 usage, 3 inconclusive
 ```
 
-The verdict exit codes apply to a driver scan. When files are given, the exit
-code is 0.
+The exit code follows the verdict. With several files it is the worst one:
+`detected`, then `inconclusive`, then `no_findings`. With `--json` the files
+are printed as one object with a `files` array.
 
 The images below are rendered from the actual output of the program.
 
@@ -184,6 +197,7 @@ files and system files whose hashes are added as test entries.
 | System state | Every flag combination and unreadable values |
 | Policy | Verdicts, the three actions, and real termination of a child process |
 | Monitor | New, reloaded, replaced and unreadable drivers; pause, stop and restart |
+| File check | Listed, unsigned and unreadable files |
 | Generator | Untrusted input, deterministic output, rejection of unknown data |
 
 Some tests use files of the running Windows installation, such as
