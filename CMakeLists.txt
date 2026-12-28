@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(ByeOVD VERSION 0.1.0 LANGUAGES CXX)
+project(ByeOVD VERSION 0.2.0 LANGUAGES CXX)
 
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "ByeOVD supports Windows x64 only")
